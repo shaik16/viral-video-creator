@@ -4,9 +4,10 @@ Invoke `hyperframes-cli` sub-skill.
 
 ## Steps
 
-1. **Lint** (must be 0 errors):
+1. **Lint AND verify** (both required, must be 0 errors / 0 issues):
    ```bash
    cd <project> && npx hyperframes lint
+   node <skill-path>/scripts/verify-composition.mjs index.html
    ```
 
 2. **Preview** (user reviews in browser):

@@ -43,11 +43,43 @@ Each phase has a workflow file. Read it when entering that phase.
 - **Never inline API keys on command line.** Always
   `set -a && source .env && set +a && node script.mjs`. Keys live in
   `<project>/.env` only.
-- **All `<video>`/`<audio>` must be direct children of `#main`** in the
-  HyperFrames composition. Not nested in timed scene divs.
-- **Caption pills must be dark bg + white text** (default
-  `rgba(10,10,13,0.92)`) so they stay readable on any background.
-- **One persona per project.** Persona refs + voice locked across all clips.
+
+### HyperFrames composition (8 non-negotiable rules)
+
+Read `references/hyperframes-cheatsheet.md` in full before Phase 8.
+Read the verified-working `examples/adori-blog-to-video-reference/index.html`
+before writing any new composition.
+
+1. **IIFE runtime, not ES modules.** Load `@hyperframes/core` via
+   `<script src="…hyperframe.runtime.iife.js">`, NOT `import { initHyperFrames }`.
+2. **Every `<video>` needs sibling `<audio data-hf-track="vo">`.** Videos
+   are always `muted`. Missing audio sidecar = silent video.
+3. **Every scene needs `class="scene clip"` + `data-start` + `data-duration`.**
+   Missing `clip` class = scenes stack visible whole video.
+4. **All `<video>`/`<audio>` are direct children of `#main`.** Never
+   nested in scene divs.
+5. **Centered pills/cards use wrapper divs** — `.pill-wrap` handles
+   `transform: translateX(-50%)`, GSAP animates inner `.pill`. Otherwise
+   scale/rotate clobbers centering.
+6. **Non-anchor scenes:** `style="visibility:hidden"`. Shader-anchor
+   scenes: `style="opacity:0"`.
+7. **Caption pills must be dark bg + white text** by default
+   (`rgba(10,10,13,0.92)`) for readability on any background.
+8. **One persona per project.** Persona refs + voice locked across all clips.
+
+### Always verify before render
+
+```bash
+npx hyperframes lint                                   # 0 errors required
+node <skill>/scripts/verify-composition.mjs index.html  # 8 silent-bug rules
+npx hyperframes preview                                # visual scrub
+```
+
+Lint alone does NOT catch silent audio or invisible overlays.
+`verify-composition.mjs` does. Run BOTH.
+
+### Other
+
 - **Don't write skill files into the user's project folder.** Project gets
   composition + assets only. Skill stays in its own location.
 

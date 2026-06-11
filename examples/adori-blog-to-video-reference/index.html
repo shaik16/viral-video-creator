@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@hyperframes/core/dist/hyperframe.runtime.iife.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@hyperframes/shader-transitions/dist/index.global.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Geist+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #fafaf7;
+      --bg-soft: #f4f4ef;
+      --surface: #ffffff;
+      --border: #e6e6df;
+      --ink: #0a0a0d;
+      --ink-soft: #2a2a30;
+      --muted: #6c6a64;
+      --accent: oklch(0.5594 0.19 25.8625);
+      --accent-2: oklch(0.65 0.19 25.8625);
+      --accent-glow: oklch(0.5594 0.19 25.8625 / 0.4);
+      --hero-gradient: linear-gradient(135deg, #fff5e6 0%, #ffe6e0 45%, #ffd4cc 100%);
+      --hero-gradient-2: linear-gradient(160deg, #fafaf7 0%, #fff0e8 60%, #ffe1d6 100%);
+      --font-display: "Inter", system-ui, sans-serif;
+      --card-shadow: 0 30px 80px rgba(20, 10, 5, 0.16), 0 8px 24px rgba(20, 10, 5, 0.08);
+      --pill-shadow: 0 8px 24px rgba(10, 10, 13, 0.22);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 1080px; height: 1920px;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-display);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Scene ─────────────────────────────────────────────────── */
+    .scene {
+      position: absolute; top: 0; left: 0;
+      width: 1080px; height: 1920px;
+      overflow: hidden;
+    }
+    .scene-bg { position: absolute; inset: 0; z-index: 1; }
+    .scene-bg.gradient { background: var(--hero-gradient); }
+    .scene-bg.gradient-2 { background: var(--hero-gradient-2); }
+    .scene-bg.surface { background: var(--bg); }
+    .scene-content { position: relative; z-index: 10; width: 100%; height: 100%; }
+
+    /* ── Videos ───────────────────────────────────────────────── */
+    .full-video {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      z-index: 2;
+    }
+    .pip-video {
+      position: absolute;
+      bottom: 80px; right: 60px;
+      width: 360px; height: 360px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 5px solid var(--accent);
+      box-shadow: 0 24px 50px rgba(0,0,0,0.32);
+      z-index: 40;
+    }
+    .face-vignette {
+      position: absolute; inset: 0;
+      pointer-events: none; z-index: 5;
+      background:
+        linear-gradient(180deg, rgba(10,10,13,0.35) 0%, rgba(10,10,13,0) 18%, rgba(10,10,13,0) 60%, rgba(10,10,13,0.7) 100%);
+    }
+
+    /* ── Pill wrappers (handle centering, GSAP animates inner) ─ */
+    .pill-wrap {
+      position: absolute;
+      transform: translateX(-50%);
+    }
+    .pill-wrap.right { right: 60px; transform: none; }
+    .pill-wrap.left  { left: 60px; transform: none; }
+
+    /* ── Pills (inner, no translate, GSAP animates these) ─────── */
+    .pill {
+      display: inline-block;
+      background: rgba(10, 10, 13, 0.92);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      padding: 18px 32px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 56px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      box-shadow: var(--pill-shadow);
+      transform-origin: center;
+    }
+    .pill.accent { background: var(--accent); color: var(--ink); }
+    .pill.lg { font-size: 88px; padding: 24px 48px; font-weight: 900; letter-spacing: -0.02em; }
+    .pill.xl { font-size: 120px; padding: 30px 56px; font-weight: 900; letter-spacing: -0.03em; }
+    .pill.outline {
+      background: #fff; color: var(--ink);
+      border: 4px solid var(--ink);
+      box-shadow: 8px 8px 0 var(--ink);
+    }
+    .pill.url {
+      background: #fff; color: var(--ink);
+      border: 2px solid var(--border);
+      box-shadow: var(--card-shadow);
+      display: inline-flex; align-items: center; gap: 16px;
+      font-weight: 700; font-size: 64px;
+      padding: 20px 36px;
+    }
+    .pill.url img { height: 56px; width: auto; }
+
+    /* ── Product cards (glass) ────────────────────────────────── */
+    .card-wrap {
+      position: absolute;
+      transform: translateX(-50%);
+    }
+    .product-card {
+      background: #fff;
+      border-radius: 32px;
+      padding: 24px;
+      box-shadow: var(--card-shadow);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .browser-bar {
+      height: 32px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 4px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .browser-bar .dot { width: 14px; height: 14px; border-radius: 50%; }
+    .browser-bar .dot:nth-child(1) { background: #ff5f57; }
+    .browser-bar .dot:nth-child(2) { background: #febc2e; }
+    .browser-bar .dot:nth-child(3) { background: #28c840; }
+    .product-card img {
+      display: block;
+      width: 100%; height: auto;
+      border-radius: 20px;
+      object-fit: contain;
+    }
+
+    /* ── Brand reveal s2 ──────────────────────────────────────── */
+    .shockwave {
+      position: absolute; left: 50%; top: 50%;
+      width: 240px; height: 240px;
+      border: 6px solid var(--accent);
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+    }
+    .logo-wrap {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .brand-logo {
+      display: block;
+      width: 640px; height: auto;
+      filter: drop-shadow(0 12px 32px rgba(0,0,0,0.18));
+    }
+
+    /* ── PiP ring s4/s5/s7 ────────────────────────────────────── */
+    .pip-ring {
+      position: absolute;
+      bottom: 70px; right: 50px;
+      width: 380px; height: 380px;
+      border-radius: 50%;
+      border: 3px dashed var(--accent);
+      z-index: 35;
+      pointer-events: none;
+    }
+
+    /* ── Pipeline s6 ──────────────────────────────────────────── */
+    .pipeline {
+      position: absolute;
+      left: 50%; top: 200px;
+      transform: translateX(-50%);
+      width: 920px;
+      display: flex; flex-direction: column; gap: 24px;
+      z-index: 20;
+    }
+    .pipeline-step {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px 36px;
+      display: flex; align-items: center; gap: 24px;
+      box-shadow: var(--card-shadow);
+      visibility: hidden;
+    }
+    .pipeline-step .icon {
+      width: 76px; height: 76px;
+      border-radius: 18px;
+      background: var(--hero-gradient);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px;
+      flex-shrink: 0;
+    }
+    .pipeline-step .label {
+      font-size: 44px; font-weight: 700; color: var(--ink);
+    }
+    #s6-spinner-wrap {
+      position: absolute;
+      left: 50%; bottom: 200px;
+      transform: translateX(-50%);
+      width: 540px;
+      z-index: 25;
+    }
+
+    /* ── Brand glow ────────────────────────────────────────────── */
+    .brand-glow {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 900px; height: 900px;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* ── Sparkles ─────────────────────────────────────────────── */
+    .sparkle {
+      position: absolute;
+      width: 56px; height: 56px;
+      background: var(--accent);
+      clip-path: polygon(50% 0,55% 45%,100% 50%,55% 55%,50% 100%,45% 55%,0 50%,45% 45%);
+      transform: scale(0);
+    }
+
+    /* ── Scene-specific positions ─────────────────────────────── */
+    /* s1 pills */
+    .wrap-s1-platforms { top: 1300px; left: 50%; }
+    .wrap-s1-math      { top: 1450px; left: 50%; }
+    /* s3 pills */
+    .wrap-s3-brand     { top: 1180px; left: 50%; }
+    .wrap-s3-flow      { top: 1340px; left: 50%; }
+    .wrap-s3-noedit    { top: 1480px; left: 50%; }
+    /* s4 pill (single rotating slot) */
+    .wrap-s4-pill      { top: 1340px; left: 50%; }
+    /* s5 pill (single rotating slot) */
+    .wrap-s5-pill      { top: 1340px; left: 50%; }
+    /* s7 action stack — left side */
+    .wrap-s7-actions   { left: 70px; top: 220px; transform: none; display: flex; flex-direction: column; gap: 20px; }
+    .wrap-s7-suspicious{ top: 1500px; left: 50%; }
+    /* s8 CTA stack */
+    .wrap-s8-export    { top: 880px;  left: 50%; }
+    .wrap-s8-url       { top: 1100px; left: 50%; }
+    .wrap-s8-move      { top: 1330px; left: 50%; }
+
+    /* s4/s5/s7 card slot (single rotating spot, centered) */
+    .wrap-card-form    { top: 200px;  left: 50%; width: 900px; transform: translateX(-50%); }
+    .wrap-card-mini    { top: 380px;  left: 50%; width: 620px; transform: translateX(-50%); }
+    .wrap-card-editor  { top: 200px;  left: 50%; width: 920px; transform: translateX(-50%); }
+  </style>
+</head>
+<body>
+
+<div data-hf-id="hf-rh8y" id="main" data-composition-id="main" data-width="1080" data-height="1920" data-start="0" data-duration="49">
+
+  <!-- ═══════════ MEDIA — direct children of #main ═════════════ -->
+  <video data-hf-id="hf-zb0m" id="s1-video" class="full-video" src="./assets/avatar/clips/01-hook.mp4" data-start="0" data-duration="6" muted playsinline></video>
+  <audio data-hf-id="hf-2k1v" id="s1-audio" src="./assets/audio/01-hook.mp3" data-start="0" data-duration="6" data-hf-track="vo"></audio>
+
+  <video data-hf-id="hf-04tk" id="s3-video" class="full-video" src="./assets/avatar/clips/02-adori-promo.mp4" data-start="7" data-duration="6" muted playsinline></video>
+  <audio data-hf-id="hf-8v2z" id="s3-audio" src="./assets/audio/02-adori-promo.mp3" data-start="7" data-duration="6" data-hf-track="vo"></audio>
+
+  <video data-hf-id="hf-u22h" id="s4-pip" class="pip-video" src="./assets/avatar/clips/03-paste-pick.mp4" data-start="13" data-duration="6" muted playsinline></video>
+  <audio data-hf-id="hf-836y" id="s4-audio" src="./assets/audio/03-paste-pick.mp3" data-start="13" data-duration="6" data-hf-track="vo"></audio>
+
+  <video data-hf-id="hf-eko1" id="s5-pip" class="pip-video" src="./assets/avatar/clips/04-settings.mp4" data-start="19" data-duration="6" muted playsinline></video>
+  <audio data-hf-id="hf-ja8s" id="s5-audio" src="./assets/audio/04-settings.mp3" data-start="19" data-duration="6" data-hf-track="vo"></audio>
+
+  <video data-hf-id="hf-735c" id="s6-pip" class="pip-video" src="./assets/avatar/clips/05-processing.mp4" data-start="25" data-duration="8" muted playsinline></video>
+  <audio data-hf-id="hf-jrgh" id="s6-audio" src="./assets/audio/05-processing.mp3" data-start="25" data-duration="8" data-hf-track="vo"></audio>
+
+  <video data-hf-id="hf-bro6" id="s7-pip" class="pip-video" src="./assets/avatar/clips/06-editor.mp4" data-start="33" data-duration="10" muted playsinline></video>
+  <audio data-hf-id="hf-4mxz" id="s7-audio" src="./assets/audio/06-editor.mp3" data-start="33" data-duration="10" data-hf-track="vo"></audio>
+
+  <video data-hf-id="hf-8w0r" id="s8-video" class="full-video" src="./assets/avatar/clips/07-cta.mp4" data-start="43" data-duration="6" muted playsinline></video>
+  <audio data-hf-id="hf-jm1w" id="s8-audio" src="./assets/audio/07-cta.mp3" data-start="43" data-duration="6" data-hf-track="vo"></audio>
+
+  <!-- ═══════════ SCENE 1 — HOOK (0-6s) — face full-frame ═════ -->
+  <div data-hf-id="hf-u0u2" id="s1" class="scene clip" data-start="0" data-duration="6" data-track-index="0">
+    <div data-hf-id="hf-jv7e" class="face-vignette"></div>
+    <div data-hf-id="hf-cn5c" class="scene-content">
+      <div data-hf-id="hf-67js" class="pill-wrap wrap-s1-platforms"><div data-hf-id="hf-ul13" id="s1-pill-platforms" class="pill lg" style="visibility:hidden;">3 platforms</div></div>
+      <div data-hf-id="hf-vyte" class="pill-wrap wrap-s1-math"><div data-hf-id="hf-jecb" id="s1-pill-math" class="pill xl accent" style="visibility:hidden;">Math ≠ mathing</div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SCENE 2 — BRAND REVEAL (6-7s) ═══════════════ -->
+  <div data-hf-id="hf-romx" id="s2" class="scene clip" data-start="6" data-duration="1" data-track-index="0" style="visibility:hidden;">
+    <div data-hf-id="hf-ycut" class="scene-bg gradient-2"></div>
+    <div data-hf-id="hf-o0eg" class="scene-content">
+      <div data-hf-id="hf-t5c1" id="s2-ring-1" class="shockwave"></div>
+      <div data-hf-id="hf-x3g2" id="s2-ring-2" class="shockwave"></div>
+      <div data-hf-id="hf-11k3" id="s2-ring-3" class="shockwave"></div>
+      <div data-hf-id="hf-bt52" class="logo-wrap"><img data-hf-id="hf-agz5" id="s2-logo" class="brand-logo" src="./assets/logo/adori-logo-light.svg" alt="Adori"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SCENE 3 — ADORI PROMO (7-13s) — face full ═══ -->
+  <div data-hf-id="hf-2diq" id="s3" class="scene clip" data-start="7" data-duration="6" data-track-index="0" style="visibility:hidden;">
+    <div data-hf-id="hf-15r2" class="face-vignette"></div>
+    <div data-hf-id="hf-mthd" class="scene-content">
+      <div data-hf-id="hf-9cv1" id="s3-glow" class="brand-glow" style="opacity:0;"></div>
+      <div data-hf-id="hf-zcyp" class="pill-wrap wrap-s3-brand">
+        <div data-hf-id="hf-2vs4" id="s3-pill-brand" class="pill url" style="visibility:hidden;">
+          <img data-hf-id="hf-ywkt" src="./assets/logo/adori-logo-light.svg" alt=""> Adori AI
+        </div>
+      </div>
+      <div data-hf-id="hf-mdv2" class="pill-wrap wrap-s3-flow"><div data-hf-id="hf-lzfx" id="s3-pill-flow" class="pill lg accent" style="visibility:hidden;">Blog → Video</div></div>
+      <div data-hf-id="hf-tcxf" class="pill-wrap wrap-s3-noedit"><div data-hf-id="hf-6my7" id="s3-pill-noedit" class="pill" style="visibility:hidden;">No editing degree</div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SCENE 4 — PASTE & PICK (13-19s) — PiP ═══════ -->
+  <div data-hf-id="hf-t76k" id="s4" class="scene clip" data-start="13" data-duration="6" data-track-index="0" style="visibility:hidden;">
+    <div data-hf-id="hf-k029" class="scene-bg surface"></div>
+    <div data-hf-id="hf-n7se" class="scene-content">
+      <!-- Rotating product cards -->
+      <div data-hf-id="hf-u9gv" class="card-wrap wrap-card-form">
+        <div data-hf-id="hf-3zah" id="s4-card-1" class="product-card" style="visibility:hidden;">
+          <div data-hf-id="hf-80ig" class="browser-bar"><div data-hf-id="hf-lu65" class="dot"></div><div data-hf-id="hf-ww7l" class="dot"></div><div data-hf-id="hf-y34o" class="dot"></div></div>
+          <img data-hf-id="hf-ujbd" src="./assets/product/01-blog-form-empty.png" alt="">
+        </div>
+      </div>
+      <div data-hf-id="hf-v15b" class="card-wrap wrap-card-form">
+        <div data-hf-id="hf-io0c" id="s4-card-2" class="product-card" style="visibility:hidden;">
+          <div data-hf-id="hf-30mo" class="browser-bar"><div data-hf-id="hf-xotn" class="dot"></div><div data-hf-id="hf-vpai" class="dot"></div><div data-hf-id="hf-vazh" class="dot"></div></div>
+          <img data-hf-id="hf-338i" src="./assets/product/02-blog-form-url.png" alt="">
+        </div>
+      </div>
+      <div data-hf-id="hf-e0r4" class="card-wrap wrap-card-mini">
+        <div data-hf-id="hf-2vjv" id="s4-card-3" class="product-card" style="visibility:hidden;">
+          <img data-hf-id="hf-c0pi" src="./assets/product/03-blog-form-tone.png" alt="">
+        </div>
+      </div>
+      <div data-hf-id="hf-8q3s" class="card-wrap wrap-card-mini">
+        <div data-hf-id="hf-ltsm" id="s4-card-4" class="product-card" style="visibility:hidden;">
+          <img data-hf-id="hf-tuu1" src="./assets/product/04-blog-form-audience.png" alt="">
+        </div>
+      </div>
+
+      <!-- Single rotating keyword pill -->
+      <div data-hf-id="hf-vhvm" class="pill-wrap wrap-s4-pill"><div data-hf-id="hf-hb2f" id="s4-pill-url" class="pill lg" style="visibility:hidden;">URL</div></div>
+      <div data-hf-id="hf-j99i" class="pill-wrap wrap-s4-pill"><div data-hf-id="hf-zbg9" id="s4-pill-vibe" class="pill lg accent" style="visibility:hidden;">Vibe</div></div>
+      <div data-hf-id="hf-jnkj" class="pill-wrap wrap-s4-pill"><div data-hf-id="hf-8lpn" id="s4-pill-audience" class="pill lg" style="visibility:hidden;">Audience</div></div>
+      <div data-hf-id="hf-k1vk" class="pill-wrap wrap-s4-pill"><div data-hf-id="hf-pn3i" id="s4-pill-keywords" class="pill lg accent" style="visibility:hidden;">+ Keywords</div></div>
+
+      <div data-hf-id="hf-nc80" id="s4-pip-ring" class="pip-ring"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SCENE 5 — SETTINGS (19-25s) — PiP ═══════════ -->
+  <div data-hf-id="hf-jrh9" id="s5" class="scene clip" data-start="19" data-duration="6" data-track-index="0" style="visibility:hidden;">
+    <div data-hf-id="hf-37id" class="scene-bg surface"></div>
+    <div data-hf-id="hf-m0vb" class="scene-content">
+      <div data-hf-id="hf-umua" class="card-wrap wrap-card-form">
+        <div data-hf-id="hf-b2t4" id="s5-card-1" class="product-card" style="visibility:hidden;">
+          <div data-hf-id="hf-1tpl" class="browser-bar"><div data-hf-id="hf-whwk" class="dot"></div><div data-hf-id="hf-w3lj" class="dot"></div><div data-hf-id="hf-0gyu" class="dot"></div></div>
+          <img data-hf-id="hf-lkni" src="./assets/product/05-blog-form-advanced.png" alt="">
+        </div>
+      </div>
+      <div data-hf-id="hf-u8j9" class="card-wrap wrap-card-form">
+        <div data-hf-id="hf-xpv9" id="s5-card-2" class="product-card" style="visibility:hidden;">
+          <img data-hf-id="hf-rew4" src="./assets/product/06-blog-form-voice-picker.png" alt="">
+        </div>
+      </div>
+      <div data-hf-id="hf-7j6p" class="card-wrap wrap-card-mini">
+        <div data-hf-id="hf-990e" id="s5-card-3" class="product-card" style="visibility:hidden;">
+          <img data-hf-id="hf-utde" src="./assets/product/07-blog-form-duration.png" alt="">
+        </div>
+      </div>
+      <div data-hf-id="hf-x0og" class="card-wrap wrap-card-form">
+        <div data-hf-id="hf-pitf" id="s5-card-4" class="product-card" style="visibility:hidden;">
+          <img data-hf-id="hf-6sol" src="./assets/product/08-blog-form-generate-button.png" alt="">
+        </div>
+      </div>
+
+      <div data-hf-id="hf-v17h" class="pill-wrap wrap-s5-pill"><div data-hf-id="hf-o5bm" id="s5-pill-voice" class="pill lg" style="visibility:hidden;">Voice</div></div>
+      <div data-hf-id="hf-1fqp" class="pill-wrap wrap-s5-pill"><div data-hf-id="hf-2vh2" id="s5-pill-length" class="pill lg accent" style="visibility:hidden;">Length</div></div>
+      <div data-hf-id="hf-2mns" class="pill-wrap wrap-s5-pill"><div data-hf-id="hf-wj3f" id="s5-pill-portrait" class="pill lg" style="visibility:hidden;">9:16</div></div>
+      <div data-hf-id="hf-28cr" class="pill-wrap wrap-s5-pill"><div data-hf-id="hf-hnzf" id="s5-pill-generate" class="pill xl accent" style="visibility:hidden;">Generate →</div></div>
+
+      <div data-hf-id="hf-0gl7" id="s5-pip-ring" class="pip-ring"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SCENE 6 — PROCESSING (25-33s) — PiP ═════════ -->
+  <div data-hf-id="hf-y6ib" id="s6" class="scene clip" data-start="25" data-duration="8" data-track-index="0" style="visibility:hidden;">
+    <div data-hf-id="hf-xbk9" class="scene-bg gradient-2"></div>
+    <div data-hf-id="hf-mf6c" class="scene-content">
+      <div data-hf-id="hf-vcte" class="pipeline">
+        <div data-hf-id="hf-rhhl" id="s6-step-1" class="pipeline-step"><div data-hf-id="hf-sh2v" class="icon">🌐</div><div data-hf-id="hf-fos2" class="label">Reading blog</div></div>
+        <div data-hf-id="hf-vflm" id="s6-step-2" class="pipeline-step"><div data-hf-id="hf-hex0" class="icon">✂️</div><div data-hf-id="hf-p9gb" class="label">Cutting scenes</div></div>
+        <div data-hf-id="hf-zdpn" id="s6-step-3" class="pipeline-step"><div data-hf-id="hf-a136" class="icon">🎞️</div><div data-hf-id="hf-oi3y" class="label">Picking footage</div></div>
+        <div data-hf-id="hf-bw84" id="s6-step-4" class="pipeline-step"><div data-hf-id="hf-rmd5" class="icon">🎙️</div><div data-hf-id="hf-inkw" class="label">Voicing it</div></div>
+        <div data-hf-id="hf-evhp" id="s6-step-5" class="pipeline-step"><div data-hf-id="hf-k4na" class="icon">🌿</div><div data-hf-id="hf-69p7" class="label">Touch grass</div></div>
+      </div>
+      <div data-hf-id="hf-p3qy" id="s6-pip-ring" class="pip-ring"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SCENE 7 — EDITOR HERO (33-43s) — PiP ════════ -->
+  <div data-hf-id="hf-2mpq" id="s7" class="scene clip" data-start="33" data-duration="10" data-track-index="0" style="visibility:hidden;">
+    <div data-hf-id="hf-4efg" class="scene-bg surface"></div>
+    <div data-hf-id="hf-l899" class="scene-content">
+      <!-- Editor screenshot stack -->
+      <div data-hf-id="hf-l5dy" class="card-wrap wrap-card-editor">
+        <div data-hf-id="hf-i53e" id="s7-card-1" class="product-card" style="visibility:hidden;">
+          <div data-hf-id="hf-280m" class="browser-bar"><div data-hf-id="hf-02nt" class="dot"></div><div data-hf-id="hf-pt6b" class="dot"></div><div data-hf-id="hf-q7hc" class="dot"></div></div>
+          <img data-hf-id="hf-r74i" src="./assets/product/10-scene-editor-overview.png" alt="">
+        </div>
+      </div>
+      <div data-hf-id="hf-wmdf" class="card-wrap wrap-card-form">
+        <div data-hf-id="hf-ceyr" id="s7-card-2" class="product-card" style="visibility:hidden;">
+          <img data-hf-id="hf-1fai" src="./assets/product/11-scene-card-detail.png" alt="">
+        </div>
+      </div>
+      <div data-hf-id="hf-w82e" class="card-wrap wrap-card-form">
+        <div data-hf-id="hf-fyr8" id="s7-card-3" class="product-card" style="visibility:hidden;">
+          <img data-hf-id="hf-ajdv" src="./assets/product/12-media-picker-modal.png" alt="">
+        </div>
+      </div>
+      <div data-hf-id="hf-vtrd" class="card-wrap wrap-card-form">
+        <div data-hf-id="hf-0os5" id="s7-card-4" class="product-card" style="visibility:hidden;">
+          <img data-hf-id="hf-hucm" src="./assets/product/13-voice-picker-modal.png" alt="">
+        </div>
+      </div>
+      <div data-hf-id="hf-s904" class="card-wrap wrap-card-form">
+        <div data-hf-id="hf-4ahq" id="s7-card-5" class="product-card" style="visibility:hidden;">
+          <img data-hf-id="hf-oszv" src="./assets/product/14-scene-drag-reorder.png" alt="">
+        </div>
+      </div>
+
+      <!-- Action burst stack, left side -->
+      <div data-hf-id="hf-qulf" class="pill-wrap wrap-s7-actions">
+        <div data-hf-id="hf-anbb" id="s7-act-drag" class="pill lg accent" style="visibility:hidden;">Drag</div>
+        <div data-hf-id="hf-5tp9" id="s7-act-swap" class="pill lg" style="visibility:hidden;">Swap</div>
+        <div data-hf-id="hf-xj7h" id="s7-act-rewrite" class="pill lg accent" style="visibility:hidden;">Rewrite</div>
+        <div data-hf-id="hf-6zky" id="s7-act-live" class="pill xl" style="visibility:hidden;">LIVE</div>
+      </div>
+
+      <!-- Final sticker -->
+      <div data-hf-id="hf-o3g3" class="pill-wrap wrap-s7-suspicious">
+        <div data-hf-id="hf-7cak" id="s7-suspicious" class="pill xl outline" style="visibility:hidden;">Suspicious 👀</div>
+      </div>
+
+      <div data-hf-id="hf-vor9" id="s7-pip-ring" class="pip-ring"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SCENE 8 — CTA (43-49s) — SHADER ANCHOR ══════ -->
+  <div data-hf-id="hf-vf1y" id="s8" class="scene clip" data-start="43" data-duration="6" data-track-index="0" style="opacity:0;">
+    <div data-hf-id="hf-gg2g" class="scene-bg gradient"></div>
+    <div data-hf-id="hf-lmka" class="scene-content">
+      <div data-hf-id="hf-2kpe" id="s8-glow" class="brand-glow"></div>
+
+      <div data-hf-id="hf-lk15" class="pill-wrap wrap-s8-export"><div data-hf-id="hf-a0vc" id="s8-export" class="pill xl accent" style="visibility:hidden;">Export · 1080p</div></div>
+      <div data-hf-id="hf-7tuq" class="pill-wrap wrap-s8-url"><div data-hf-id="hf-1si8" id="s8-url" class="pill url" style="visibility:hidden;">
+        <img data-hf-id="hf-st9d" src="./assets/logo/adori-logo-light.svg" alt=""> adoriai.com
+      </div></div>
+      <div data-hf-id="hf-qai4" class="pill-wrap wrap-s8-move"><div data-hf-id="hf-dbzn" id="s8-move" class="pill xl outline" style="visibility:hidden;">Your move.</div></div>
+
+      <div data-hf-id="hf-pvjf" class="sparkle" id="s8-sp1" style="left:120px; top:240px;"></div>
+      <div data-hf-id="hf-x4ag" class="sparkle" id="s8-sp2" style="right:140px; top:380px;"></div>
+      <div data-hf-id="hf-24fd" class="sparkle" id="s8-sp3" style="left:200px; bottom:320px;"></div>
+      <div data-hf-id="hf-iqf3" class="sparkle" id="s8-sp4" style="right:180px; bottom:240px;"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SHADER s7 → s8 ═══════════════════════════════ -->
+  <shader-transition data-hf-id="hf-i18a" id="trans-s7-s8" class="clip" data-from="#s7" data-to="#s8" data-shader="light-leak" data-time="42.75" data-duration="0.5" data-start="42.75"></shader-transition>
+
+</div>
+
+<script>
+window.__timelines = window.__timelines || {};
+var tl = gsap.timeline({ paused: true });
+
+// ═════════════ SCENE VISIBILITY TOGGLES ═════════════
+tl.set("#s1", { autoAlpha: 0 }, 6);
+tl.set("#s2", { autoAlpha: 1 }, 6);
+tl.set("#s2", { autoAlpha: 0 }, 7);
+tl.set("#s3", { autoAlpha: 1 }, 7);
+tl.set("#s3", { autoAlpha: 0 }, 13);
+tl.set("#s4", { autoAlpha: 1 }, 13);
+tl.set("#s4", { autoAlpha: 0 }, 19);
+tl.set("#s5", { autoAlpha: 1 }, 19);
+tl.set("#s5", { autoAlpha: 0 }, 25);
+tl.set("#s6", { autoAlpha: 1 }, 25);
+tl.set("#s6", { autoAlpha: 0 }, 33);
+tl.set("#s7", { autoAlpha: 1 }, 33);
+tl.set("#s7", { autoAlpha: 0 }, 43);
+tl.set("#s8", { opacity: 1 }, 43);  // shader-anchor
+
+// ═════════════ S1 — HOOK ═════════════
+// "Reels" 4.51 → platforms pill pops
+tl.fromTo("#s1-pill-platforms",
+  { autoAlpha: 0, scale: 0.7, rotation: -3 },
+  { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.3, ease: "back.out(2.4)" }, 4.40);
+tl.to("#s1-pill-platforms", { autoAlpha: 0, duration: 0.2 }, 5.00);
+// "math" 5.08 → math pill
+tl.fromTo("#s1-pill-math",
+  { autoAlpha: 0, scale: 0.6, rotation: -4 },
+  { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.35, ease: "back.out(2.4)" }, 5.00);
+
+// ═════════════ S2 — BRAND REVEAL ═════════════
+// 3 rings expanding
+tl.fromTo("#s2-ring-1", { scale: 0, opacity: 0.9 }, { scale: 6, opacity: 0, duration: 0.85, ease: "expo.out" }, 6.05);
+tl.fromTo("#s2-ring-2", { scale: 0, opacity: 0.7 }, { scale: 5.5, opacity: 0, duration: 0.85, ease: "expo.out" }, 6.15);
+tl.fromTo("#s2-ring-3", { scale: 0, opacity: 0.5 }, { scale: 5, opacity: 0, duration: 0.85, ease: "expo.out" }, 6.25);
+// hard kills at scene boundary
+tl.set("#s2-ring-1", { opacity: 0 }, 7.0);
+tl.set("#s2-ring-2", { opacity: 0 }, 7.0);
+tl.set("#s2-ring-3", { opacity: 0 }, 7.0);
+// Logo bounces in
+tl.fromTo("#s2-logo", { scale: 0, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.5, ease: "back.out(2.0)" }, 6.10);
+
+// ═════════════ S3 — ADORI PROMO ═════════════
+// glow comes in on "Adori" 7.50
+tl.fromTo("#s3-glow", { autoAlpha: 0, scale: 0.6 },
+  { autoAlpha: 0.9, scale: 1, duration: 0.6, ease: "power2.out" }, 7.50);
+
+// "Adori" 7.50 → brand pill
+tl.fromTo("#s3-pill-brand", { autoAlpha: 0, scale: 0.7, y: 30 },
+  { autoAlpha: 1, scale: 1, y: 0, duration: 0.35, ease: "back.out(2.0)" }, 7.45);
+tl.to("#s3-pill-brand", { autoAlpha: 0, duration: 0.25 }, 10.70);
+
+// "video" 10.86 → flow pill
+tl.fromTo("#s3-pill-flow", { autoAlpha: 0, scale: 0.7, y: 30 },
+  { autoAlpha: 1, scale: 1, y: 0, duration: 0.35, ease: "back.out(2.0)" }, 10.70);
+tl.to("#s3-pill-flow", { autoAlpha: 0, duration: 0.25 }, 11.45);
+
+// "editing" 11.62 → no-edit pill
+tl.fromTo("#s3-pill-noedit", { autoAlpha: 0, scale: 0.7, y: 30 },
+  { autoAlpha: 1, scale: 1, y: 0, duration: 0.35, ease: "back.out(2.0)" }, 11.50);
+
+// ═════════════ S4 — PASTE & PICK ═════════════
+// Cards (rotating slot)
+// Card1 13.0-14.4, Card2 14.4-15.6, Card3 15.6-17.0, Card4 17.0-19.0
+function popCard(sel, t) {
+  tl.fromTo(sel, { autoAlpha: 0, scale: 0.92, y: 20 },
+    { autoAlpha: 1, scale: 1, y: 0, duration: 0.35, ease: "back.out(1.6)" }, t);
+}
+function hideCard(sel, t) { tl.to(sel, { autoAlpha: 0, duration: 0.2 }, t); }
+
+popCard("#s4-card-1", 13.0); hideCard("#s4-card-1", 14.3);
+popCard("#s4-card-2", 14.4); hideCard("#s4-card-2", 15.5);
+popCard("#s4-card-3", 15.6); hideCard("#s4-card-3", 16.9);
+popCard("#s4-card-4", 17.0); hideCard("#s4-card-4", 18.9);
+
+// Keyword pills — URL 13.86, vibe 15.00, audience 16.07, keywords 17.14
+function popPill(sel, t) {
+  tl.fromTo(sel, { autoAlpha: 0, scale: 0.7, rotation: -3 },
+    { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.3, ease: "back.out(2.4)" }, t);
+}
+function hidePill(sel, t) { tl.to(sel, { autoAlpha: 0, duration: 0.2 }, t); }
+
+popPill("#s4-pill-url",      13.80); hidePill("#s4-pill-url",      14.85);
+popPill("#s4-pill-vibe",     14.90); hidePill("#s4-pill-vibe",     16.00);
+popPill("#s4-pill-audience", 16.00); hidePill("#s4-pill-audience", 17.05);
+popPill("#s4-pill-keywords", 17.05); hidePill("#s4-pill-keywords", 18.90);
+
+// ═════════════ S5 — SETTINGS ═════════════
+popCard("#s5-card-1", 19.0); hideCard("#s5-card-1", 20.5);
+popCard("#s5-card-2", 20.6); hideCard("#s5-card-2", 22.0);
+popCard("#s5-card-3", 22.1); hideCard("#s5-card-3", 23.5);
+popCard("#s5-card-4", 23.6); hideCard("#s5-card-4", 24.9);
+
+// Voice 21.35, length 21.92, portrait 22.40, generate 24.44
+popPill("#s5-pill-voice",    21.30); hidePill("#s5-pill-voice",    21.90);
+popPill("#s5-pill-length",   21.90); hidePill("#s5-pill-length",   22.40);
+popPill("#s5-pill-portrait", 22.40); hidePill("#s5-pill-portrait", 24.40);
+popPill("#s5-pill-generate", 24.40); hidePill("#s5-pill-generate", 24.95);
+
+// ═════════════ S6 — PROCESSING ═════════════
+// Steps pop on word onsets: reads 25.57, slices 26.83, footage 28.95, voices 29.87, grass 31.74
+popCard("#s6-step-1", 25.50);
+popCard("#s6-step-2", 26.80);
+popCard("#s6-step-3", 28.90);
+popCard("#s6-step-4", 29.85);
+popCard("#s6-step-5", 31.70);
+
+// Icons turn accent on completion
+tl.to("#s6-step-1 .icon", { background: "var(--accent)", color: "#fff", duration: 0.25 }, 26.80);
+tl.to("#s6-step-2 .icon", { background: "var(--accent)", color: "#fff", duration: 0.25 }, 28.90);
+tl.to("#s6-step-3 .icon", { background: "var(--accent)", color: "#fff", duration: 0.25 }, 29.85);
+tl.to("#s6-step-4 .icon", { background: "var(--accent)", color: "#fff", duration: 0.25 }, 31.70);
+
+// ═════════════ S7 — EDITOR HERO ═════════════
+popCard("#s7-card-1", 33.0); hideCard("#s7-card-1", 35.4);
+popCard("#s7-card-2", 35.5); hideCard("#s7-card-2", 37.3);
+popCard("#s7-card-3", 37.4); hideCard("#s7-card-3", 38.7);
+popCard("#s7-card-4", 38.8); hideCard("#s7-card-4", 40.4);
+popCard("#s7-card-5", 40.5); hideCard("#s7-card-5", 42.9);
+
+// Action bursts: drag 36.38, swap 36.88, rewrite 37.41, live 39.05
+popPill("#s7-act-drag",    36.30);
+popPill("#s7-act-swap",    36.85);
+popPill("#s7-act-rewrite", 37.35);
+popPill("#s7-act-live",    39.00);
+tl.to(["#s7-act-drag","#s7-act-swap","#s7-act-rewrite","#s7-act-live"], { autoAlpha: 0, duration: 0.3 }, 41.80);
+
+// Suspicious sticker pop on word 41.97
+tl.fromTo("#s7-suspicious",
+  { autoAlpha: 0, scale: 0, rotation: -20 },
+  { autoAlpha: 1, scale: 1, rotation: -4, duration: 0.45, ease: "back.out(2.6)" }, 41.90);
+
+// ═════════════ S8 — CTA ═════════════
+// 1080p 44.49, doreai.com 45.37, up 47.64
+tl.fromTo("#s8-glow", { scale: 0.9, opacity: 0.5 },
+  { scale: 1.15, opacity: 1, duration: 3.0, ease: "sine.inOut", yoyo: true, repeat: 1 }, 43.0);
+
+popPill("#s8-export", 44.30);
+popPill("#s8-url",    45.30);
+popPill("#s8-move",   47.55);
+
+// Sparkles spin in then idle
+tl.fromTo(".sparkle", { scale: 0, rotation: 0 },
+  { scale: 1, rotation: 360, duration: 0.6, stagger: 0.12, ease: "back.out(2.0)" }, 44.0);
+// Finite rotate: 44.6 → 49 = 4.4s, single rotation cycle 2s → 2 cycles → repeat:1 yoyo
+tl.to(".sparkle", { rotation: "+=180", duration: 2.0, yoyo: true, repeat: 1, ease: "sine.inOut" }, 44.6);
+
+window.__timelines["main"] = tl;
+</script>
+
+</body>
+</html>

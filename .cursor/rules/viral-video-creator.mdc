@@ -1,0 +1,35 @@
+---
+description: Build viral 9:16 portrait videos (TikTok/Reels/Shorts) end-to-end — scaffold project, brainstorm script, generate avatar clips, write HyperFrames composition, render to MP4. Triggers on requests for short-form vertical video creation, AI avatar explainers, blog-to-video, product demos.
+globs: ["**/*"]
+alwaysApply: false
+---
+
+# Viral Video Creator
+
+Full skill content lives at the canonical source folder. Cursor users:
+read the SKILL.md file referenced by this rule's parent directory:
+`./SKILL.md` (relative to this skill folder).
+
+If invoked through `.cursor/rules/`, the file structure to follow is:
+
+- `SKILL.md` — main workflow entry
+- `workflows/00-bootstrap.md` through `09-render.md` — phase-by-phase steps
+- `personas/` — reusable AI avatar registry (Maya included)
+- `templates/scene-patterns.md` — battle-tested HyperFrames scene snippets
+- `references/` — ElevenLabs, Pexels, KIE.ai, Veo prompts, HyperFrames cheatsheet
+
+Workflow:
+1. Bootstrap project folder + `.env` (asks for ElevenLabs, Pexels, optional KIE.ai keys)
+2. Intake (idea, length, vibe, persona)
+3. Script (beat-by-beat dialogue)
+4. Scene plan (map beats → motion graphics patterns)
+5. Asset list
+6. Avatar gen — KIE.ai automated OR Google Flow self-serve prompts
+7. Stock b-roll via Pexels
+8. TTS / STT via ElevenLabs for word-level caption timing
+9. Compose HyperFrames `index.html`
+10. Lint → preview → render
+
+Output: 1080×1920 MP4 ready for TikTok/Reels/Shorts.
+
+Hard rules: never inline API keys on command line; all media as direct children of `#main`; dark caption pills + white text; one persona per project.

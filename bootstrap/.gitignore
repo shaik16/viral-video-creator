@@ -1,0 +1,26 @@
+# Secrets
+.env
+.env.local
+.env.*.local
+
+# Generated assets — keep source small, regen via skill
+assets/avatar/clips/*.mp4
+assets/avatar/clips/*.mp3
+assets/audio/*.mp3
+assets/audio/*.wav
+assets/stock/*.mp4
+assets/stock/*.jpg
+
+# Word-timing JSON is reproducible from clips
+assets/audio/*.words.json
+assets/audio/all-words.json
+
+# Render output
+*.mp4
+!preview-thumbnail.mp4
+
+# Build artifacts
+node_modules/
+.DS_Store
+*.log
+dist/

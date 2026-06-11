@@ -1,95 +1,186 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>__TITLE__</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Geist+Mono&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg: __BG__;
-    --surface: #ffffff;
-    --ink: __INK__;
-    --accent: __ACCENT__;
-    --muted: #6c6a64;
-    --font-display: __FONT_DISPLAY__, system-ui, sans-serif;
-    --hero-gradient: linear-gradient(135deg, #fff5e6 0%, #ffe6e0 45%, #ffd4cc 100%);
-  }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=__WIDTH__, height=__HEIGHT__">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@hyperframes/core/dist/hyperframe.runtime.iife.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@hyperframes/shader-transitions/dist/index.global.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: __BG__;
+      --surface: #ffffff;
+      --ink: __INK__;
+      --accent: __ACCENT__;
+      --muted: #6c6a64;
+      --border: #e6e6df;
+      --font-display: __FONT_DISPLAY__, system-ui, sans-serif;
+      --hero-gradient: linear-gradient(135deg, #fff5e6 0%, #ffe6e0 45%, #ffd4cc 100%);
+      --pill-shadow: 0 8px 24px rgba(10, 10, 13, 0.22);
+      --card-shadow: 0 30px 80px rgba(20, 10, 5, 0.16), 0 8px 24px rgba(20, 10, 5, 0.08);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: __WIDTH__px; height: __HEIGHT__px;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-display);
+      -webkit-font-smoothing: antialiased;
+    }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1080px; height: 1920px; background: #000; overflow: hidden; }
+    /* Scene */
+    .scene {
+      position: absolute; top: 0; left: 0;
+      width: __WIDTH__px; height: __HEIGHT__px;
+      overflow: hidden;
+    }
+    .scene-bg { position: absolute; inset: 0; z-index: 1; }
+    .scene-bg.gradient { background: var(--hero-gradient); }
+    .scene-bg.surface  { background: var(--bg); }
+    .scene-content { position: relative; z-index: 10; width: 100%; height: 100%; }
 
-  #main {
-    width: 1080px;
-    height: 1920px;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--font-display);
-    position: relative;
-    overflow: hidden;
-  }
+    /* Videos */
+    .full-video {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      z-index: 2;
+    }
+    .pip-video {
+      position: absolute;
+      bottom: 80px; right: 60px;
+      width: 360px; height: 360px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 5px solid var(--accent);
+      box-shadow: 0 24px 50px rgba(0,0,0,0.32);
+      z-index: 40;
+    }
+    .face-vignette {
+      position: absolute; inset: 0;
+      pointer-events: none; z-index: 5;
+      background: linear-gradient(180deg, rgba(10,10,13,0.35) 0%, rgba(10,10,13,0) 18%, rgba(10,10,13,0) 60%, rgba(10,10,13,0.7) 100%);
+    }
 
-  .scene { position: absolute; inset: 0; }
+    /* Pill centering wrapper — GSAP animates inner */
+    .pill-wrap { position: absolute; transform: translateX(-50%); }
 
-  .caption-pill {
-    background: rgba(10, 10, 13, 0.92);
-    color: #ffffff;
-    padding: 12px 24px;
-    border-radius: 999px;
-    font-weight: 700;
-    font-size: 2rem;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-    display: inline-block;
-  }
-  .caption-pill.accent { background: var(--accent); color: var(--ink); }
+    .pill {
+      display: inline-block;
+      background: rgba(10, 10, 13, 0.92);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      padding: 18px 32px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 56px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      box-shadow: var(--pill-shadow);
+      transform-origin: center;
+    }
+    .pill.accent  { background: var(--accent); color: var(--ink); }
+    .pill.lg      { font-size: 88px;  padding: 24px 48px; font-weight: 900; }
+    .pill.xl      { font-size: 120px; padding: 30px 56px; font-weight: 900; }
+    .pill.outline { background:#fff; color:var(--ink); border:4px solid var(--ink); box-shadow:8px 8px 0 var(--ink); }
+    .pill.url     { background:#fff; color:var(--ink); border:2px solid var(--border); display:inline-flex; align-items:center; gap:16px; font-weight:700; font-size:64px; padding:20px 36px; }
+    .pill.url img { height: 56px; width: auto; }
 
-  .tile {
-    background: var(--surface);
-    border-radius: 16px;
-    padding: 20px;
-    font-weight: 600;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-  }
-
-  /* __CUSTOM_STYLES__ — scene-specific styles go here */
-</style>
+    /* Glass product card */
+    .card-wrap { position: absolute; transform: translateX(-50%); }
+    .product-card {
+      background: #fff;
+      border-radius: 32px;
+      padding: 24px;
+      box-shadow: var(--card-shadow);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .product-card img { display: block; width: 100%; height: auto; border-radius: 20px; object-fit: contain; }
+  </style>
 </head>
 <body>
 
-<main id="main" data-duration="__TOTAL_DURATION__">
+<!--
+  HARD RULES (from references/hyperframes-cheatsheet.md):
+  1. Every <video> needs sibling <audio data-hf-track="vo"> (extract mp3 first)
+  2. All <video> and <audio> are direct children of #main (NOT nested in scenes)
+  3. Every scene is <div class="scene clip" data-start data-duration data-track-index="0">
+  4. Non-anchor scenes start visibility:hidden; toggle via autoAlpha
+  5. Shader-anchor scenes start opacity:0; toggle via opacity:1
+  6. Centered pills/cards use .pill-wrap / .card-wrap (GSAP doesn't clobber translate)
+  7. Videos always muted playsinline; audio plays via <audio> sibling
+  8. No infinite repeats (repeat:-1) — use finite count
+  9. Hard-kill exits with tl.set after every fade-out tween
+-->
 
-  <!-- ============================================================ -->
-  <!-- MEDIA — all <video> and <audio> direct children of #main     -->
-  <!-- ============================================================ -->
+<div id="main" data-composition-id="main"
+     data-width="__WIDTH__" data-height="__HEIGHT__"
+     data-start="0" data-duration="__TOTAL_DURATION__">
+
+  <!-- ═════════════ MEDIA — direct children of #main ═════════════ -->
   __MEDIA__
+  <!-- Pattern per scene (face-scene example):
+  <video id="s1-video" class="full-video"
+         src="./assets/avatar/clips/01-hook.mp4"
+         data-start="0" data-duration="6"
+         muted playsinline></video>
+  <audio id="s1-audio"
+         src="./assets/audio/01-hook.mp3"
+         data-start="0" data-duration="6"
+         data-hf-track="vo"></audio>
+  -->
 
-  <!-- ============================================================ -->
-  <!-- SCENES                                                       -->
-  <!-- ============================================================ -->
+  <!-- ═════════════ SCENES ═════════════ -->
   __SCENES__
+  <!-- Pattern (non-anchor scene):
+  <div id="s1" class="scene clip" data-start="0" data-duration="6" data-track-index="0">
+    <div class="face-vignette"></div>
+    <div class="scene-content">
+      <div class="pill-wrap" style="top:1300px; left:50%;">
+        <div id="s1-pill" class="pill lg accent" style="visibility:hidden;">Your text</div>
+      </div>
+    </div>
+  </div>
 
-  <!-- ============================================================ -->
-  <!-- SHADER TRANSITIONS                                           -->
-  <!-- ============================================================ -->
+  Pattern (shader anchor scene — last in sequence):
+  <div id="s7" class="scene clip" data-start="43" data-duration="6" data-track-index="0" style="opacity:0;">
+    <div class="scene-bg gradient"></div>
+    <div class="scene-content">…</div>
+  </div>
+  -->
+
+  <!-- ═════════════ SHADER TRANSITIONS ═════════════ -->
   __TRANSITIONS__
+  <!-- Pattern:
+  <shader-transition id="trans-s6-s7" class="clip"
+                     data-from="#s6" data-to="#s7"
+                     data-shader="light-leak"
+                     data-time="42.75" data-duration="0.5"
+                     data-start="42.75"></shader-transition>
+  -->
 
-</main>
+</div>
 
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script type="module">
-  import { initHyperFrames } from '@hyperframes/core';
-  import '@hyperframes/shader-transitions';
+<script>
+  window.__timelines = window.__timelines || {};
+  var tl = gsap.timeline({ paused: true });
 
-  const tl = gsap.timeline({ paused: true });
-  window.__timelines = { main: tl };
+  // ═════════════ SCENE VISIBILITY TOGGLES ═════════════
+  // Hide each scene at its end + show next scene at same time.
+  // s1 starts visible (no toggle in needed).
+  // Anchor scenes use { opacity: 1 } NOT autoAlpha.
+  __SCENE_TOGGLES__
 
-  // ============================================================
-  // TIMELINE EVENTS
-  // ============================================================
+  // ═════════════ PER-SCENE ANIMATIONS ═════════════
   __TIMELINE__
 
-  initHyperFrames({ main: tl });
+  window.__timelines["main"] = tl;
 </script>
+
 </body>
 </html>

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Static analysis for HyperFrames composition. Catches the 5 known silent-bug
+// Static analysis for HyperFrames composition. Catches the 9 known silent-bug
 // patterns that lint won't catch. Run BEFORE preview/render.
 //
 // Usage: node verify-composition.mjs <path-to-index.html>
@@ -189,6 +189,28 @@ if (infiniteRepeats.length) {
 }
 
 // ──────────────────────────────────────────────────────────────────
+// Rule 9: Every <video> and <audio> has data-track-index
+// (render tolerates missing track-index, but the <hyperframes-player>
+//  web component used by preview.html plays every audio from t=0 at once
+//  → overlapping "mumbling" in every clip. ALWAYS set it.)
+// ──────────────────────────────────────────────────────────────────
+const mediaTags = [...html.matchAll(/<(video|audio)\b[^>]*>/g)].map(m => m[0]);
+const missingTrack = mediaTags.filter(t => !/data-track-index="/.test(t));
+if (missingTrack.length) {
+  for (const t of missingTrack) {
+    const idm = t.match(/id="([^"]+)"/);
+    issues.push({
+      rule: 'media-track-index',
+      severity: 'ERROR',
+      msg: `<${t.startsWith('<video') ? 'video' : 'audio'}>${idm ? ' #' + idm[1] : ''} has no data-track-index. The hyperframes-player (preview.html) cannot schedule it and will play all audio from t=0 simultaneously (overlap in every clip). Render hides this; preview does not.`,
+      fix: `Add data-track-index to every media element — e.g. videos on track 1, audios on track 2 (scenes keep track 0). Same-track clips must not overlap in time.`,
+    });
+  }
+} else if (mediaTags.length) {
+  ok.push(`All ${mediaTags.length} media elements have data-track-index`);
+}
+
+// ──────────────────────────────────────────────────────────────────
 // Report
 // ──────────────────────────────────────────────────────────────────
 console.log(`\n=== Composition verify: ${path.basename(file)} ===\n`);
@@ -202,4 +224,4 @@ if (issues.length) {
   console.log(`\n${issues.length} issue(s) — fix before preview/render.\n`);
   process.exit(1);
 }
-console.log(`\nAll 8 silent-bug rules pass. Safe to preview/render.\n`);
+console.log(`\nAll 9 silent-bug rules pass. Safe to preview/render.\n`);

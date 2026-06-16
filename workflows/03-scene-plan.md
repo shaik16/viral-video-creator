@@ -31,6 +31,12 @@ See `templates/scene-patterns.md` for the full catalog. Match by beat type:
 | Hero feature spotlight | `avatar-hero` |
 | Everything-glow finale | `mosaic` |
 | CTA close | `cta-pills` |
+| Graphics beat in an avatar-only video | `pip-vo` (avatar VO + corner bubble) |
+| "Promote any brand" in-hand swaps | `product-morph` (single clip, still ingredients) |
+
+**Avatar-only rule:** in a persona/product video, every scene gets an avatar
+clip — graphics beats use `pip-vo` (VO + bubble), never silent. See
+`workflows/05-avatar-gen.md` → Avatar-only coverage.
 
 ## Shader transitions
 

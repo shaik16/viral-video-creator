@@ -18,24 +18,42 @@ ES module imports of `@hyperframes/core` (`import { initHyperFrames }`) fail
 silently in preview because no bundler resolves them. Always use the IIFE
 runtime — it self-initializes from `window.__timelines`.
 
-### 2. Audio is SEPARATE from video
+### 2. Audio is SEPARATE from video — and EVERY media element needs `data-track-index`
 Every video clip needs a sibling `<audio>` tag with `data-hf-track="vo"`.
 Videos are always `muted` (browsers block unmuted autoplay anyway).
 HyperFrames runtime plays audio tracks during preview + render.
 
+**Every `<video>` and `<audio>` MUST also carry `data-track-index`.** Put videos
+on one lane, audios on another, scenes on a third (e.g. scenes=0, videos=1,
+audios=2). Same-track clips must not overlap in time.
+
 ```html
 <video id="s1-video" class="full-video"
-       src="./assets/avatar/clips/01-hook.mp4"
+       src="./assets/avatar/clips/silent/01-hook.mp4"
        data-start="0" data-duration="6"
-       muted playsinline></video>
+       data-track-index="1" muted playsinline></video>
 <audio id="s1-audio"
        src="./assets/audio/01-hook.mp3"
        data-start="0" data-duration="6"
-       data-hf-track="vo"></audio>
+       data-track-index="2" data-hf-track="vo"></audio>
 ```
 
 **If you skip the `<audio>` tag, the final video is SILENT.** This is the
 #1 silent-video bug.
+
+**If you skip `data-track-index` on media, RENDER still works but PREVIEW breaks.**
+The render engine infers timing, but the `<hyperframes-player>` web component
+(used by `preview.html` / live-server) can't schedule untracked audio and plays
+**every clip's audio from t=0 at once** → overlapping "mumbling" in every clip.
+Render hiding this is a trap — always set `data-track-index`. (`verify-composition.mjs`
+rule 9 enforces it.)
+
+**Preview double-audio gotcha:** after extracting the mp3 sidecar, the source
+`.mp4` STILL contains its embedded audio track. Render honors `muted` (clean),
+but `preview.html` / live-server ignore `muted` and play the video's audio AND
+the sidecar at once → "mumbling"/noise. Fix: point `<video>` at an audio-stripped
+copy (`ffmpeg -i clip.mp4 -c:v copy -an clips/silent/clip.mp4`) while `<audio>`
+keeps the mp3. Then preview and render are both clean.
 
 Audio mp3 must be extracted from the video clip via ffmpeg first:
 ```bash

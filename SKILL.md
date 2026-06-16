@@ -27,12 +27,12 @@ Each phase has a workflow file. Read it when entering that phase.
 
 | Phase | File | Purpose |
 |-------|------|---------|
-| 0 | `workflows/00-bootstrap.md` | Create project folder + `.env`, ask for API keys |
+| 0 | `workflows/00-bootstrap.md` | Create project under `projects/<slug>/`; reuse the single root `.env` (never per-project) |
 | 1 | `workflows/01-intake.md` | Idea, audience, length, vibe, blog URL fetch |
 | 2 | `workflows/02-script.md` | Beat-by-beat script writing |
 | 3 | `workflows/03-scene-plan.md` | Script → scene table + motion plan |
 | 4 | `workflows/04-asset-list.md` | Derive folder structure + asset checklist |
-| 5 | `workflows/05-avatar-gen.md` | Branch: KIE.ai automated OR Flow self-serve |
+| 5 | `workflows/05-avatar-gen.md` | Branch: KIE.ai automated OR Gemini Omni Flash self-serve (one-shot prompts) |
 | 6 | `workflows/06-stock-search.md` | Pexels b-roll for non-avatar scenes |
 | 7 | `workflows/07-voice-and-transcribe.md` | ElevenLabs TTS / STT word-timing |
 | 8 | `workflows/08-compose.md` | Write HyperFrames `index.html` |
@@ -41,10 +41,10 @@ Each phase has a workflow file. Read it when entering that phase.
 ## Hard rules
 
 - **Never inline API keys on command line.** Always
-  `set -a && source .env && set +a && node script.mjs`. Keys live in
-  `<project>/.env` only.
+  `set -a && source <workspace-root>/.env && set +a && node script.mjs`. Keys live
+  in the SINGLE shared `.env` at the workspace root — reuse it, never a per-project copy.
 
-### HyperFrames composition (8 non-negotiable rules)
+### HyperFrames composition (10 non-negotiable rules)
 
 Read `references/hyperframes-cheatsheet.md` in full before Phase 8.
 Read the verified-working `examples/adori-blog-to-video-reference/index.html`
@@ -66,12 +66,18 @@ before writing any new composition.
 7. **Caption pills must be dark bg + white text** by default
    (`rgba(10,10,13,0.92)`) for readability on any background.
 8. **One persona per project.** Persona refs + voice locked across all clips.
+9. **Every `<video>`/`<audio>` needs `data-track-index`** (scenes=0, videos=1,
+   audios=2). Render tolerates missing it; the `<hyperframes-player>` preview plays
+   all audio from t=0 at once (overlap). Enforced by verify rule 9.
+10. **Point `<video>` at audio-stripped clips** (`ffmpeg -c:v copy -an
+   clips/silent/x.mp4`); keep the mp3 on `<audio>`. Source clips retain embedded
+   audio → players that ignore `muted` double it ("mumbling"). Render is unaffected.
 
 ### Always verify before render
 
 ```bash
 npx hyperframes lint                                   # 0 errors required
-node <skill>/scripts/verify-composition.mjs index.html  # 8 silent-bug rules
+node <skill>/scripts/verify-composition.mjs index.html  # 9 silent-bug rules
 npx hyperframes preview                                # visual scrub
 ```
 
@@ -137,13 +143,58 @@ See `templates/scene-patterns.md` for full snippets. Common patterns:
 - Avatar hero (slow zoom, accent pills like `YOUR ___`)
 - Mosaic everything-glow
 - CTA close (shader light-leak in)
+- **PiP-VO** (avatar voice narrates over a graphics scene; face in a circular
+  corner bubble — keeps "avatar-only" coverage on non-face scenes)
+
+## Avatar-only coverage (default for product/persona videos)
+
+Unless the user opts out, **every scene must carry the avatar** — either face
+full-frame OR avatar voice + a PiP bubble over graphics. Do NOT ship silent
+motion-graphics scenes (step cards, CTA, montage) in an avatar video: generate a
+short Omni Flash clip for that beat and use its VO (+ optional PiP). This is what makes
+the whole thing read as "made entirely with the avatar." See the `pip-vo`
+pattern. (`marketing-videos/adori-ai` is the reference build for this.)
 
 ## Lessons baked in (don't repeat these)
 
+- Wrong video model / impossible durations — default is **Gemini Omni Flash**
+  (variable 4–10s, generates audio), NOT Veo 3.1 (fixed ≤8s). Never write
+  "Veo 3.1, 10s". Verify limits in `references/video-models.md` before quoting.
+- Not one-shot — handing out prompts clip-by-clip and making the user re-ask is a
+  failure. Deliver ALL prompts (clothing/character image edits + ingredient stills
+  + every clip prompt) in one `IMAGE-PROMPTS.md` + `FLOW-PROMPTS.md` pass. Reuse
+  the persona's verbatim blocks; the ONLY per-clip change is ACTION + DIALOGUE +
+  duration. See `references/video-model-prompts.md` → One-shot delivery.
+- Reusing a persona with new clothing — the character already exists; the user
+  attaches it. Write clothing-CHANGE image-edit prompts (lock identity/age/face,
+  change only clothing) and lock that outfit for the whole video. Do NOT regenerate
+  the face or vary the outfit per clip.
+- Character drift across clips (clothes/pose/background change every clip = fake)
+  — lock ONE master character image as the primary ingredient on every clip +
+  CONSISTENCY/FRAMING/negative blocks. See `workflows/05-avatar-gen.md` → "Lock
+  ONE master character image". Never describe a different outfit per clip.
 - Veo metadata leak — drop style-board ref if name/role overlays appear
 - Avatar invisible — never put opaque bg on `.scene` div
 - Caption invisible — always dark pill, never raw text on bg
 - Overlay leak across scenes — each text element scoped to its scene, own
   `visibility:hidden` start state, own autoAlpha toggle
+- Silent graphics scene in an avatar video — wrong; cover it with avatar VO + PiP
+  (see Avatar-only coverage above)
+- In-clip product/outfit morph (one clip swaps items in-hand) — a single Veo clip
+  CAN morph seamlessly, but ONLY with the character master image as the sole
+  ingredient + plain "morphs IN HER HAND" phrasing. Do NOT attach product/outfit
+  stills as ingredients — Veo treats them as keyframes and hard-cuts ("cut-paste").
+  See `templates/scene-patterns.md` → `product-morph`.
+- Media missing `data-track-index` — render works but `preview.html`/live-server
+  `<hyperframes-player>` plays every audio from t=0 at once (overlap in every clip).
+  Put `data-track-index` on EVERY `<video>`/`<audio>` (scenes=0, videos=1, audios=2).
+  Enforced by `verify-composition.mjs` rule 9.
+- Preview double-audio — source `.mp4` clips keep their embedded audio after you
+  extract the mp3 sidecar; players that ignore `muted` play both = mumbling. Point
+  `<video>` at audio-stripped copies (`ffmpeg -c:v copy -an clips/silent/x.mp4`),
+  keep `<audio>` on the mp3. Render is unaffected.
+- "How it's made" steps — pull **real product screenshots** from the product repo
+  (e.g. `adori-ai-v2` / `marketing-videos/adori-ai/assets/product/`) instead of
+  fabricating UI; far more credible.
 
 Full list: `references/hyperframes-cheatsheet.md`.

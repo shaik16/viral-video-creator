@@ -21,8 +21,11 @@ Beat-by-beat dialogue + voice direction. Invoke
 - **Show, don't say.** "We have AI image gen" → "Type 'cat'. Get cat."
 - **Hard numbers.** "47 blog posts", not "lots of content".
 - **Use the tone.** Gen-Z chaos = uptalk + smirk. NPR = considered pauses.
-- **Match length to clip durations.** Veo caps at 10s/clip. Long beats =
-  split across clips.
+- **Match length to clip durations.** Gemini Omni Flash clips are 4–10s (our
+  default model). Veo 3.1 caps at 8s. Each beat = one clip in that range; longer
+  beats split across clips. See `references/video-models.md`.
+- **~2 words/sec.** A 10s clip ≈ 18–22 spoken words; 8s ≈ 14–18. Over that and the
+  model rushes/clips the audio. Trim rather than overrun.
 
 ## Per-beat output
 

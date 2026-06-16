@@ -206,6 +206,66 @@ tl.set("#s7-cta", { autoAlpha: 1 }, 46.5);
 tl.set("#s7-tag", { autoAlpha: 1 }, 47.5);
 ```
 
+## Pattern: pip-vo (avatar voice over graphics + corner bubble)
+
+Use for any non-face scene in an **avatar-only** video — step cards, CTA,
+montage. The Veo clip's audio narrates; the avatar's face shows in a small
+circular bubble so the avatar is present even when graphics own the frame.
+
+```html
+<!-- clip: muted video + its audio sidecar, direct children of #main -->
+<video id="s4-pip-vid" muted playsinline data-start="24" data-duration="8"
+       src="./assets/avatar/clips/s4-how-its-made.mp4"
+       style="position:absolute;bottom:48px;right:48px;width:320px;height:320px;
+              object-fit:cover;border-radius:50%;border:4px solid var(--accent);
+              box-shadow:0 20px 50px rgba(0,0,0,0.35);visibility:hidden;"></video>
+<audio id="s4-pip-aud" data-hf-track="vo" data-start="24"
+       src="./assets/audio/s4-how-its-made.mp3"></audio>
+
+<div id="s4" class="scene clip" data-start="24" data-duration="8"
+     style="opacity:0;">
+  <div class="scene-bg" style="position:absolute;inset:0;background:var(--hero-gradient);"></div>
+  <!-- step cards / CTA graphics here, cascade on her word onsets -->
+</div>
+```
+
+GSAP — bubble pops in, graphics cascade on word onsets:
+```javascript
+tl.set("#s4", { autoAlpha: 1 }, 24);
+tl.fromTo("#s4-pip-vid", { autoAlpha: 0, scale: 0.6 },
+          { autoAlpha: 1, scale: 1, duration: 0.4, ease: "back.out(1.7)" }, 24);
+// cards driven by wordTime(...) like tile-cascade
+```
+
+`data-hf-track="vo"` on the audio = the avatar voice carries the scene. PiP video
+is `muted` (rule 2). Bubble is a separate element from `.scene` so it survives
+shader transitions if anchored on `#main`.
+
+## Pattern: product-morph (single clip, items swap in-hand)
+
+For "promote any brand" beats where a product/outfit swaps mid-shot. A single
+continuous Veo clip CAN morph seamlessly — but only if you avoid the two things
+that make it hard-cut:
+
+**Two rules (this is what fixed it on a real build):**
+1. **Ingredient = the character master image ONLY.** Do NOT attach the product or
+   outfit stills as ingredients — Veo treats each image as a keyframe and hard-cuts
+   between them (the "cut-paste" look). Describe the products in words instead.
+2. **Use plain "morphs IN HER HAND" phrasing**, numbered per sentence — not heavy
+   VFX jargon ("golden particles", giant NO-CUT negatives), which also triggers cuts.
+
+Proven ACTION block:
+```
+ACTION: one continuous take with two smooth magical morphs synced to speech.
+- Sentence 1: holds an unbranded frosted serum bottle near her chest.
+- Sentence 2: the serum bottle smoothly morphs IN HER HAND into a matte energy can.
+- Sentence 3: the can dissolves away and her top smoothly transforms into a dress;
+  keep her face and identity unchanged.
+```
+Veo is stochastic — if a take cuts, regenerate (same prompt, 2-3 tries). Only as a
+last resort split into per-item 4s clips and stitch a `cross-warp-morph` in
+HyperFrames.
+
 ## Shader transitions
 
 Anchor the scene with `style="opacity:0;"` (NOT visibility:hidden).

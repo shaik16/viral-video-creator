@@ -32,7 +32,7 @@ Each phase has a workflow file. Read it when entering that phase.
 | 2 | `workflows/02-script.md` | Beat-by-beat script writing |
 | 3 | `workflows/03-scene-plan.md` | Script → scene table + motion plan |
 | 4 | `workflows/04-asset-list.md` | Derive folder structure + asset checklist |
-| 5 | `workflows/05-avatar-gen.md` | Branch: KIE.ai automated OR Gemini Omni Flash self-serve (one-shot prompts) |
+| 5 | `workflows/05-avatar-gen.md` | Branch: KIE.ai automated (Gemini Omni API) OR Google Flow self-serve — same Omni model |
 | 6 | `workflows/06-stock-search.md` | Pexels b-roll for non-avatar scenes |
 | 7 | `workflows/07-voice-and-transcribe.md` | ElevenLabs TTS / STT word-timing |
 | 8 | `workflows/08-compose.md` | Write HyperFrames `index.html` |
@@ -157,9 +157,14 @@ pattern. (`marketing-videos/adori-ai` is the reference build for this.)
 
 ## Lessons baked in (don't repeat these)
 
-- Wrong video model / impossible durations — default is **Gemini Omni Flash**
-  (variable 4–10s, generates audio), NOT Veo 3.1 (fixed ≤8s). Never write
-  "Veo 3.1, 10s". Verify limits in `references/video-models.md` before quoting.
+- Video model is **Gemini Omni** on BOTH branches (variable 4/6/8/10s, generates lip-synced audio).
+  **KIE.ai API branch** = `gemini-omni-video` + `omni/audio` + `omni/character`; **self-serve** = the
+  same model in Google Flow. Set each clip's `duration` to the scene's real length — no 8s cap, no
+  dialogue-splitting, no continuations. Verify limits in `references/video-models.md`; follow
+  `references/kie-ai-api.md` for the API path. (Veo 3.1 is retired — don't reintroduce it.)
+- KIE.ai talking-head consistency — build ONE Omni **character** (master image + a voice from
+  `omni/audio`) and pass that single `characterId` on every clip. It locks identity AND voice across
+  all clips — the fix for the per-clip face/voice drift Veo suffered. See `references/kie-ai-api.md`.
 - Not one-shot — handing out prompts clip-by-clip and making the user re-ask is a
   failure. Deliver ALL prompts (clothing/character image edits + ingredient stills
   + every clip prompt) in one `IMAGE-PROMPTS.md` + `FLOW-PROMPTS.md` pass. Reuse
@@ -180,10 +185,10 @@ pattern. (`marketing-videos/adori-ai` is the reference build for this.)
   `visibility:hidden` start state, own autoAlpha toggle
 - Silent graphics scene in an avatar video — wrong; cover it with avatar VO + PiP
   (see Avatar-only coverage above)
-- In-clip product/outfit morph (one clip swaps items in-hand) — a single Veo clip
-  CAN morph seamlessly, but ONLY with the character master image as the sole
-  ingredient + plain "morphs IN HER HAND" phrasing. Do NOT attach product/outfit
-  stills as ingredients — Veo treats them as keyframes and hard-cuts ("cut-paste").
+- In-clip product/outfit morph (one clip swaps items in-hand) — a single Omni clip
+  CAN morph seamlessly (verified: `omni-avatar-adori` s2, serum→can→dress in 10s), but ONLY with the
+  character (or master image) as the sole input + plain "morphs IN HER HAND" phrasing. Do NOT attach
+  product/outfit stills as inputs — the model treats them as keyframes and hard-cuts ("cut-paste").
   See `templates/scene-patterns.md` → `product-morph`.
 - Media missing `data-track-index` — render works but `preview.html`/live-server
   `<hyperframes-player>` plays every audio from t=0 at once (overlap in every clip).

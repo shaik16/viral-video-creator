@@ -6,15 +6,16 @@ Branch decision. Skip entirely if user chose "no avatar" in Phase 1.
 
 For product/persona videos, default to **every scene carrying the avatar**.
 Face scenes are obvious clips; "graphics" beats (step cards, CTA, montage) still
-get a short Veo clip whose **VO + PiP bubble** covers the scene (see `pip-vo` in
+get a short Omni clip whose **VO + PiP bubble** covers the scene (see `pip-vo` in
 `templates/scene-patterns.md`). So enumerate a clip for EVERY scene, not just the
 talking-head ones — silent graphics scenes break the "made entirely with the
 avatar" story. Only skip if the user explicitly wants silent/music-only beats.
 
 ## Lock ONE master character image (consistency — do this first)
 
-The #1 reason multi-clip avatar videos look fake: Veo reinvents the outfit, pose,
-distance, and background on every clip. Prevent it:
+The #1 reason multi-clip avatar videos look fake: the model reinvents the outfit,
+pose, distance, and background on every clip. Prevent it (for the KIE.ai API branch,
+the Omni **character** does most of this automatically — see Branch A):
 
 1. Generate ONE **master image** of the persona — face + a SINGLE locked outfit +
    the locked background + the talking-head framing (`assets/avatar/references/
@@ -57,16 +58,17 @@ into `assets/product/` and name them per step. More credible, zero design work.
 
 ## Decide branch
 
-**Video model:** default is **Gemini Omni Flash** (variable 4–10s clips, generates
-audio). NOT Veo 3.1 (fixed ≤8s — never write "Veo 3.1, 10s"). Read
-`references/video-models.md` + `references/video-model-prompts.md` first. If the
-user names a different tool, ask its real clip-length limits and match them.
+**Video model:** **Gemini Omni** on BOTH branches (variable 4/6/8/10s clips,
+generates audio). Read `references/video-models.md` + `references/video-model-prompts.md`
+first. Veo 3.1 is retired here — never write a Veo path or an 8s cap. If the user
+names a different tool, ask its real clip-length limits and match them.
 
 Ask user via `AskUserQuestion`:
-- **KIE.ai automated** — needs `KIE_AI_API_KEY` in `.env`. Skill writes
-  script that posts persona refs + dialogue, polls status, saves mp4s.
-- **Self-serve (Gemini Omni Flash / Flow)** — skill outputs prompt blocks. User
-  pastes into the tool, generates 4–10s clips, drops into `assets/avatar/clips/`.
+- **KIE.ai automated** — needs `KIE_AI_API_KEY` in `.env`. Skill writes a script
+  that builds an Omni voice + character, posts each scene prompt, polls, saves mp4s.
+- **Self-serve (Google Flow)** — skill outputs prompt blocks. User pastes into Flow,
+  generates 4–10s clips, drops into `assets/avatar/clips/`. Same model, so an API
+  build and a Flow build are reproducible from the same prompts.
 
 If user picks KIE.ai but `.env` has no key, warn and offer the self-serve path.
 
@@ -89,47 +91,46 @@ different outfit")** — the character ALREADY exists and the user attaches it:
 2. Lock that outfit for the WHOLE video — never describe a different outfit per clip.
 3. Deliver these image prompts in the SAME pass as the video prompts (one-shot).
 
-## Branch A — KIE.ai automated
+## Branch A — KIE.ai automated (Gemini Omni + Nano Banana 2)
 
-Load `references/kie-ai-avatar-api.md` for current endpoint shape.
+**Read `references/kie-ai-api.md` in full first** — it has every verified endpoint, field, and the
+proven pipeline. The model is **`gemini-omni-video`** with `omni/audio` + `omni/character`. Do it in
+this order, **human-review (and ideally user-approval) between each step** — the user may want to gate
+images, then the character, then clips one-by-one:
 
-Write `assets/avatar/gen.mjs`:
+1. **Images (Nano Banana 2, `/api/v1/jobs/createTask`).** Generate the locked character master (face
+   + outfit + setting) + matching background plate + product/dress stills. Download → **human review**
+   → regenerate any that drift. The master is the face Omni locks onto — get sign-off here.
+2. **Voice (`/api/v1/omni/audio/create`).** Pick the preset `audio_id` whose timbre matches the
+   persona (e.g. `aoede` for a young West-Coast female) + the persona VOICE block as
+   `voice_description` → `kieAudioId`. Synchronous, free.
+3. **Character (`/api/v1/omni/character/create`).** Upload the master → public URL; bind it +
+   `[kieAudioId]` → `characterId`. Synchronous, free. **This one id locks identity AND voice across
+   every clip** — it's the consistency mechanism (no per-clip refs needed). Confirm before clips.
+4. **Clips (`gemini-omni-video`).** One clip per scene: `createTask` with the scene prompt +
+   `character_ids:[characterId]` + native `duration` (4/6/8/10) + `resolution:"720p"` + `9:16`. Poll
+   `recordInfo` → download. **No continuations, no dialogue-splitting** — each scene is one clip at its
+   real length, with baked lip-synced audio. Describe any morph in words; pass NO product stills.
+5. **Voice + compose.** Strip audio → silent variant (`ffmpeg -c:v copy -an`), extract the baked mp3
+   → transcribe (Phase 7) → compose (Phase 8).
 
-```javascript
-// Generated by viral-video-creator skill
-// Run: cd <project> && set -a && source .env && set +a && node assets/avatar/gen.mjs
+Write the gen scripts modeled on the verified, reusable set:
+`projects/omni-avatar-adori/scripts/{kie.mjs,genimages.mjs,genavatar.mjs}` (copy + adapt). `kie.mjs`
+already exposes `genImage`, `omniAudio`, `omniCharacter`, `omniVideo`, `uploadImage`, `download`,
+`getCredits`. Build the gen scripts **step-gated** (e.g. `node scripts/genimages.mjs <step>`,
+`node scripts/genavatar.mjs voice|character|clip <id>`) so each gate is a separate run; persist
+`kieAudioId`/`characterId` to a state file so clips re-run without recreating them; retry transient
+upstream errors; count credits (balance before/after via `/api/v1/chat/credit`).
 
-import fs from 'node:fs/promises';
-
-const REFS = await Promise.all(['01','02','03','04'].map(n =>
-  fs.readFile(`./assets/avatar/references/${n}-*.jpg`)
-));
-
-const CLIPS = [
-  { name: '01-hook',  duration: 8,  dialogue: '...' },
-  // ... from scenes.yaml
-];
-
-for (const clip of CLIPS) {
-  const res = await fetch('https://api.kie.ai/v1/video/generate', {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${process.env.KIE_AI_API_KEY}` },
-    body: buildFormData({ refs: REFS, ...clip }),
-  });
-  const { jobId } = await res.json();
-  // poll status, download mp4 on completion
-  // save to assets/avatar/clips/<name>.mp4
-}
+Run with the key sourced from the shared root `.env` — **NEVER inline `KIE_AI_API_KEY=...`**:
+```
+cd <project> && set -a && source <workspace-root>/.env && set +a && node scripts/genimages.mjs base
+cd <project> && set -a && source <workspace-root>/.env && set +a && node scripts/genavatar.mjs voice
+cd <project> && set -a && source <workspace-root>/.env && set +a && node scripts/genavatar.mjs character
+cd <project> && set -a && source <workspace-root>/.env && set +a && node scripts/genavatar.mjs clip s1
 ```
 
-Then tell user:
-```
-cd <project> && set -a && source .env && set +a && node assets/avatar/gen.mjs
-```
-
-NEVER inline `KIE_AI_API_KEY=...` on command line.
-
-## Branch B — Self-serve (Gemini Omni Flash)
+## Branch B — Self-serve (Google Flow, Gemini Omni)
 
 Load `references/video-model-prompts.md` for the full template, ingredient rules,
 morph rules, clothing-change flow, and the per-clip output format.
@@ -161,7 +162,7 @@ DIALOGUE: "<exact words, ~2 words/sec for the duration>"
 **Save as:** `assets/avatar/clips/s1-hook.mp4`
 ````
 
-**Settings:** Gemini Omni Flash, 9:16 vertical, 4–10s per clip, highest res →
+**Settings:** Gemini Omni (Google Flow), 9:16 vertical, 4–10s per clip, highest res →
 downscale to 1080×1920, audio ON. Reuse the persona blocks verbatim across clips —
 the ONLY per-clip change is ACTION + DIALOGUE + duration. Save to
 `<project>/FLOW-PROMPTS.md`.

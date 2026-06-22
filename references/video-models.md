@@ -2,24 +2,29 @@
 
 Keep this current. Re-verify before quoting limits to a user — model specs change.
 
-## Gemini Omni Flash (Google DeepMind) — DEFAULT for this skill
+## Gemini Omni (Google DeepMind) — DEFAULT for this skill, both branches
 - Launched ~May 2026. Multimodal: text, image, audio, video in → video **with
   audio** out. Capability tags: T2VA (text→video+audio), I2VA (image→…),
   **R2VA (reference→…, i.e. ingredient/reference images)**, video editing, image gen.
-- **Clip duration: variable 4–10s.** 10s is a current deployment cap, not a hard
-  model limit. Pay per length generated.
+- **Clip duration: variable 4 / 6 / 8 / 10s.** Pay per length generated. No 8s cap.
 - Generates lip-synced speech/voice. SynthID-watermarked.
-- This is the model that supports our 4/6/8/10s variable clips. Use it.
-
-## Veo 3.1 (Google) — NOT our default; know its limits
-- Per-generation clip: **4 / 6 / 8s; 8s max base.** No single-shot 10s.
-- Longer only via "Extend" (chained ~7s increments, up to ~148s).
-- If a plan needs a 10s clip, that's Omni Flash, never Veo 3.1.
+- **Via KIE.ai API** the model id is **`gemini-omni-video`**, with companion
+  **`omni/audio`** (reusable voice) + **`omni/character`** (image+voice → one reusable
+  avatar). One `characterId` on every clip locks identity AND voice — no per-clip drift.
+- **Via Google Flow** (self-serve UI) it's the same model — paste prompts, generate 4–10s clips.
 
 ## Rule for this skill
-Author avatar clips for **Gemini Omni Flash** at any 4–10s length. Never write
-"Veo 3.1, 10s" — impossible. If the user names a different tool, ask its real
-clip-length limits and match them.
+- **KIE.ai branch (API, automated)** → **Gemini Omni** (`gemini-omni-video`) + Nano Banana 2 for
+  images. Follow [kie-ai-api.md](kie-ai-api.md) exactly: build voice → character → one clip per scene
+  at its native 4/6/8/10s length. 720p + no video input = cheapest. Never split dialogue or chain
+  clips (that was the dead Veo workaround).
+- **Self-serve branch (Flow UI)** → **Gemini Omni** at any 4–10s length, prompts pasted by the user.
+- Both branches are the SAME model — so a Flow build and an API build are reproducible from the same
+  prompts. (We proved this: `projects/adori-avatar-ugc` = Flow, `projects/omni-avatar-adori` = API,
+  same script/prompts.)
+- **Veo 3.1 is retired** for this skill — its 8s cap, broken Extend (fixed ~7s append), and per-clip
+  voice drift are exactly what Omni's native durations + locked character fix. Don't reintroduce it.
+- If the user names a different tool, ask its real clip-length limits and match them.
 
 ## Sources
 - [Gemini Omni Flash model card — DeepMind](https://deepmind.google/models/model-cards/gemini-omni-flash/)

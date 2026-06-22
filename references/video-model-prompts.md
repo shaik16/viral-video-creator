@@ -1,6 +1,8 @@
-# Avatar video-model prompts (Gemini Omni Flash)
+# Avatar video-model prompts (Gemini Omni)
 
 Authoring reference for the avatar clips. **Read fully before writing any prompt.**
+The same prompt blocks feed BOTH branches: pasted into Google Flow (self-serve), or
+sent verbatim as the Omni API `input.prompt` (KIE.ai `gemini-omni-video`).
 Deliver ALL prompts for a video in ONE pass (see "One-shot delivery" below) — do
 not hand them out clip-by-clip and make the user come back.
 
@@ -8,21 +10,21 @@ not hand them out clip-by-clip and make the user come back.
 
 | Model | Clip length | Notes |
 |-------|-------------|-------|
-| **Gemini Omni Flash** ← default | **variable 4–10s** | Multimodal T2VA / I2VA / **R2VA** (reference/ingredient images), generates video **with audio + lip-sync**, SynthID-watermarked. This is what supports 4/6/8/10s clips. |
-| Veo 3.1 | fixed 4 / 6 / **8s max** base | Does NOT do 10s in one shot; longer only via "Extend" (chained ~7s adds). If a clip must be 10s, use Omni Flash, not Veo. |
+| **Gemini Omni** ← only model | **variable 4 / 6 / 8 / 10s** | Multimodal T2VA / I2VA / **R2VA** (reference/ingredient images), generates video **with audio + lip-sync**, SynthID-watermarked. Set `duration` to the scene's real length — no 8s cap, no continuations. |
 
-So: write clips at any length 4–10s for Omni Flash. Never tell the user "Veo 3.1,
-10s" — that's impossible. (Sources: DeepMind Gemini Omni Flash model card;
-Veo 3.1 duration guides — see `video-models.md`.)
+So: write each clip at its natural 4–10s length. (Veo 3.1 is retired here — it
+capped at 8s and drifted; Omni's native durations + locked character replace it.)
+(Sources: DeepMind Gemini Omni model card — see `video-models.md`.)
 
-Omni Flash interface terms: **R2VA = reference-to-video** — the "ingredient"
-images you upload. The character master image is the primary R2VA reference.
+Omni interface terms: **R2VA = reference-to-video** — the "ingredient" images you
+upload. On the API branch the **character** (image + voice) carries the look, so you
+usually pass no extra reference images at all.
 
 ## Generation settings (every clip)
 
 | Setting | Value |
 |---------|-------|
-| Model | Gemini Omni Flash |
+| Model | Gemini Omni |
 | Aspect | 9:16 vertical |
 | Resolution | highest available → downscale to 1080×1920 |
 | Duration | 4–10s (per clip; match the scene plan) |
@@ -111,8 +113,8 @@ DIALOGUE + (rarely) duration.
 
 | Failure | Fix |
 |---------|-----|
-| Asked for "Veo 3.1, 10s" | Impossible — Veo max 8s. Use Omni Flash for 4–10s. |
-| Outfit/pose/bg drift between clips | Character master image as sole ingredient + verbatim CONSISTENCY/FRAMING blocks. Never describe a new outfit. |
+| Reached for Veo / 8s cap / "Extend" | Retired. Use Gemini Omni at the scene's native 4/6/8/10s; one clip per scene. |
+| Outfit/pose/bg drift between clips | API branch: bind ONE Omni character (master image + voice) and reuse its `characterId` on every clip. Flow branch: character master image as sole ingredient + verbatim CONSISTENCY/FRAMING blocks. Never describe a new outfit. |
 | Product swap hard-cuts ("cut-paste") | Remove product images from ingredients; describe morph in words. Regenerate if needed. |
 | Reads "POV" / stage cues aloud | Put spoken words ONLY in `DIALOGUE:`; everything else in SCENE/ACTION. |
 | Burns persona name onscreen | Drop any style-board/text ingredient; move cues to SCENE text. |
